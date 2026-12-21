@@ -1,0 +1,6 @@
+{
+  "name": "Screen Operator",
+  "description": "Watch a shared screen and operate it with mouse and keyboard using Gemini Live, safety approval gates, and a local macOS helper.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

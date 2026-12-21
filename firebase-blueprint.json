@@ -1,0 +1,98 @@
+{
+  "entities": {
+    "PromptPreset": {
+      "title": "Prompt Preset",
+      "description": "A named system instruction preset saved by an operator.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the preset owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Display name of the prompt preset.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "prompt": {
+          "type": "string",
+          "description": "System instruction text sent to the Live session.",
+          "minLength": 1,
+          "maxLength": 8000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the preset was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the preset was last updated."
+        }
+      },
+      "required": ["ownerId", "name", "prompt", "createdAt", "updatedAt"]
+    },
+    "OperatorSession": {
+      "title": "Operator Session",
+      "description": "Compact summary record of a finished Screen Operator run (no raw image blobs).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the session owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "objective": {
+          "type": "string",
+          "description": "Objective given to the operator.",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "presetName": {
+          "type": "string",
+          "description": "Name of the active preset when the run ended.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "status": {
+          "type": "string",
+          "enum": ["completed", "stopped", "killed", "max_actions"],
+          "description": "Terminal outcome status of the session."
+        },
+        "actionCount": {
+          "type": "integer",
+          "description": "Number of executed tool actions during the run (0 to 500)."
+        },
+        "summary": {
+          "type": "string",
+          "description": "Completion summary or stop reason.",
+          "minLength": 0,
+          "maxLength": 2000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the record was saved."
+        }
+      },
+      "required": ["ownerId", "objective", "presetName", "status", "actionCount", "summary", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/presets/{presetId}": {
+      "schema": { "$ref": "#/entities/PromptPreset" },
+      "description": "User-owned custom system prompt presets synced across devices."
+    },
+    "/users/{userId}/sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/OperatorSession" },
+      "description": "User-owned compact history records of completed Screen Operator runs."
+    }
+  }
+}

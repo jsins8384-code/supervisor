@@ -1,0 +1,117 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidPreset(data, userId) {
+      return data.keys().hasAll(['ownerId', 'name', 'prompt', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'name', 'prompt', 'createdAt', 'updatedAt'])
+        && data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && data.name is string
+        && data.name.size() >= 1
+        && data.name.size() <= 80
+        && data.prompt is string
+        && data.prompt.size() >= 1
+        && data.prompt.size() <= 8000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSession(data, userId) {
+      return data.keys().hasAll(['ownerId', 'objective', 'presetName', 'status', 'actionCount', 'summary', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'objective', 'presetName', 'status', 'actionCount', 'summary', 'createdAt'])
+        && data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && data.objective is string
+        && data.objective.size() >= 1
+        && data.objective.size() <= 1000
+        && data.presetName is string
+        && data.presetName.size() >= 1
+        && data.presetName.size() <= 80
+        && data.status is string
+        && data.status in ['completed', 'stopped', 'killed', 'max_actions']
+        && data.actionCount is int
+        && data.actionCount >= 0
+        && data.actionCount <= 500
+        && data.summary is string
+        && data.summary.size() <= 2000
+        && data.createdAt is timestamp;
+    }
+
+    match /users/{userId}/presets/{presetId} {
+      allow get: if isOwner(userId) && isValidId(userId) && isValidId(presetId) && existing().ownerId == request.auth.uid;
+      allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isOwner(userId)
+        && isValidId(userId)
+        && isValidId(presetId)
+        && isValidPreset(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isOwner(userId)
+        && isValidId(userId)
+        && isValidId(presetId)
+        && isValidPreset(incoming(), userId)
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'prompt', 'updatedAt']);
+      allow delete: if isVerifiedUser()
+        && isOwner(userId)
+        && isValidId(userId)
+        && isValidId(presetId)
+        && existing().ownerId == request.auth.uid;
+    }
+
+    match /users/{userId}/sessions/{sessionId} {
+      allow get: if isOwner(userId) && isValidId(userId) && isValidId(sessionId) && existing().ownerId == request.auth.uid;
+      allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isOwner(userId)
+        && isValidId(userId)
+        && isValidId(sessionId)
+        && isValidSession(incoming(), userId)
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isVerifiedUser()
+        && isOwner(userId)
+        && isValidId(userId)
+        && isValidId(sessionId)
+        && existing().ownerId == request.auth.uid;
+    }
+  }
+}

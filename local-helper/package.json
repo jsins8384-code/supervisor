@@ -1,0 +1,21 @@
+{
+  "name": "screen-operator-local-helper",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Local macOS WebSocket helper for Screen Operator using nut-js.",
+  "scripts": {
+    "start": "tsx src/index.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@nut-tree-fork/nut-js": "^4.2.5",
+    "tsx": "^4.19.2",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/ws": "^8.5.13",
+    "typescript": "^5.7.2"
+  }
+}
